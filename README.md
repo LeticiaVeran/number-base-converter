@@ -1,5 +1,5 @@
 
-# 👓 Análise Técnica e Apresentação do Código
+# Análise Técnica e Apresentação do Código
 
 ## 🏅 Estrutura Geral:
 - Código foi escrito em Python, com foco em duas funcionalidades principais:
