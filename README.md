@@ -1,124 +1,44 @@
+# Number Base Converter
 
-# Análise Técnica e Apresentação do Código
+A Python and Tkinter application that converts numbers between binary, octal, decimal and hexadecimal, and shows every step of the calculation.
 
-## 🏅 Estrutura Geral:
-- Código foi escrito em Python, com foco em duas funcionalidades principais:
-- Conversão de números entre bases (binária, octal, decimal e hexadecimal)  
-- Calculadora entre bases (suporta operações entre números em diferentes bases)
+It was made to help students learn number systems, so the conversions are written by hand instead of using `int(number, base)`.
 
-**A interface foi feita com Tkinter**, permitindo ao usuário interagir com o programa de forma visual e intuitiva.
+![Screenshot](docs/screenshot.png)
 
-## ❗Módulo de Conversão de Bases:
-Entrada do Usuário
-O usuário digita um número e escolhe:
-- A base de origem
-- A base de destino
+## Features
 
- Exemplo: Converter 1011 da base binária para decimal.
+- Converts integers, fractions and negative numbers between the four bases.
+- Calculator: add, subtract, multiply and divide two numbers written in different bases, with the result in any base.
+- Shows the steps of each conversion, not only the answer.
+- Shows the IEEE 754 single-precision representation.
+- Reports invalid input and division by zero.
 
-## ❗Funcionamento Interno:
-O código primeiro detecta se o número possui:
-- Ponto flutuante (.)
-- Sinal negativo (-)
+## Run
 
- ## 👣Passo a passo de conversão:
-- Se for ponto flutuante: separa parte inteira e fracionária, converte ambas e soma.
-- Tudo é convertido primeiro para decimal usando funções como:
-bin_dec(), octal_dec(), hexa_dec()
-- Depois, converte do decimal para a base desejada com funções como:
-dec_bin(), dec_octal(), dec_hexa()
+You need Python 3 with Tkinter, which is included in the Windows and macOS installers.
 
-## 🧮 Módulo da Calculadora:
-Entrada do Usuário:
-- Número 1 com base
-- Número 2 com base
-- Operação (+, -, *, /)
-- Base desejada para o resultado
+```sh
+python main.py
+```
 
- Exemplo: A5 (hexadecimal) + 1011 (binário) → resultado em octal
+## Example
 
-## 😎Funcionamento Interno:
-- Conversão dos dois números para decimal, respeitando o tipo (inteiro, float, fração).
-- Aplica a operação matemática escolhida:
-        if operacao == "+":
-            resultado_decimal = num1_decimal + num2_decimal
-            steps_operacao = [f"Somando: {num1_decimal} + {num2_decimal} = {resultado_decimal}"]
-- O resultado é então convertido da base decimal para a base final escolhida.
-O código imprime todos os passos intermediários na interface para que o usuário entenda o que foi feito.
+`1011.1` (binary) + `A.F` (hexadecimal):
 
-## 🤳🏻Interface Gráfica (Tkinter):
-A interface contém:
-- Tela inicial com três opções: Conversão, calculadora ou sair
-- As duas primeiras funções abrem sua própria janela e a última fecha o programa.
-- Utiliza elementos do Tkinter:
-  - Entry para entrada de texto
-  - OptionMenu para escolher as bases e operações
-  - Button para iniciar a conversão ou cálculo
-  - Text para mostrar o resultado e os passos explicativos
+```
+1011.1 = 11.5
+A.F    = 10.9375
+11.5 + 10.9375 = 22.4375
+```
 
-## 🤩Diferenciais da Interface:
-- Design simples e direto
-- Foco em acessibilidade e clareza
-- Saída com *feedback explicativo*, não só o resultado final
+## About this version
 
-## ‼️Principais Funções e Lógica:
-Conversão de Bases:
-- def bin_dec(num): ...
-- def dec_bin(num): ...
-- def octal_dec(num): ...
-- def dec_octal(num): ...
+`main.py` is the English version, with a corrected IEEE 754 conversion. `main.exe` and `README.docx` are the original files, in Portuguese.
 
-## ❗Cada uma trata:
-- Parte inteira
-- Parte fracionária (multiplicação sucessiva ou divisão)
-- Números negativos
+## Team
 
-## ❗Conversão com Frações:
-def tratar_entrada_decimal(valor):
-def base_para_decimal(num, base):
-Divide numerador e denominador após convertê-los para decimal.
+- **Developers:** Leticia Veran, Emanuela and Gabrielli
+- **Manager:** Valentina Ragnini
 
-## ❗Cálculo entre Bases:
-def calcular(): 
-Responsável por:
-- Interpretar bases
-- Aplicar operação
-- Converter o resultado para a base final
- Exemplo de Execução
-
-## ❗Entrada:
-Número 1: 10111  (Binário)
-Número 2: AF     (Hexadecimal)
-Operação: +
-Resultado em: Decimal
-
-## 👣 Passos Realizados:
-- 1011.1 → Decimal = 11.5
-- A.F → Decimal = 10.9375
-- Soma: 11.5 + 10.9375 = 22.4375
-- Resultado final: 22.4375
-
- ## 🕵️‍♀️ Detalhes Técnicos:
-- Todas as conversões e cálculos são manuais (sem uso de int(num, base)), para garantir controle e permitir explicações passo a passo.
-- Uso de try-except para tratamento de erros básicos (entrada inválida, divisão por zero).
-- Estrutura modular e organizada.
-
-## 🆙 Melhorias Futuras:
-- Frações em seu funcionamento amplo (não apenas na calculadora)
-- Suporte a conversões diretas sem passar por decimal
-- Exportar resultado e passos para .txt
-- Histórico de operações
-- Tema escuro/claro
-
-
-## 📌 Conclusão:
-Este projeto tem como objetivo educacional, demonstrando:
-- Como funcionam as conversões entre diferentes bases numéricas
-- Como realizar operações matemáticas com bases distintas
-- Como transformar conceitos matemáticos em código funcional e interativo
-Ele também serve como ferramenta de aprendizado, pois explica ao usuário como chegou a cada resultado.
-
-
-# 👩🏻👩🏻‍🦰👱🏻‍♀️👩🏻 Responsáveis:
-Desenvolvedoras: Leticia, Emanuela, Gabrielli
-Gerente: Valentina Ragnini
+UFSC Araranguá, Computer Engineering

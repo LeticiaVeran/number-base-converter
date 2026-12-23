@@ -1,722 +1,699 @@
+import struct
 import tkinter as tk
 from fractions import Fraction
 
-#funcao para tratar as entradas em fracao na calculadora
-def tratar_entrada_decimal(valor):
+
+def parse_decimal(value):
     """
-    Aceita tanto número decimal quanto fração tipo '3/4' e converte para float.
+    Accepts a decimal number or a fraction such as '3/4' and returns a float.
     """
     try:
-        if "/" in valor:
-            return float(Fraction(valor))
+        if "/" in value:
+            return float(Fraction(value))
         else:
-            return float(valor)
+            return float(value)
     except ValueError:
-        raise ValueError(f"Entrada inválida para número decimal: {valor}")
-    
-# === Funções de conversão ===
+        raise ValueError(f"Invalid decimal number: {value}")
 
-# Converte de Decimal para Binário com representações de sinal
-def dec_bin(num):
+# === Conversion functions ===
+
+# Decimal to binary, with the signed representations
+def decimal_to_binary(num):
 
     steps = []
 
     try:
         num = float(num)
     except ValueError:
-        return "Erro: Número inválido!", ["Erro: Por favor, insira um número válido."]
+        return "Error: invalid number!", ["Error: please enter a valid number."]
 
-    negativo = num < 0
-    inteiro = int(abs(num))
-    frac = abs(num) - inteiro
+    negative = num < 0
+    integer = int(abs(num))
+    frac = abs(num) - integer
 
-    # Parte inteira em binário usando o método do resto
-    parte_inteira_bin = ''
-    temp = inteiro
-    steps.append("\nConvertendo parte inteira:")
+    # Integer part, by repeated division
+    integer_bin = ''
+    temp = integer
+    steps.append("\nConverting the integer part:")
     while temp > 0:
-        resto = temp % 2
-        parte_inteira_bin = str(resto) + parte_inteira_bin
-        steps.append(f"{temp} ÷ 2 = {temp // 2} (resto = {resto}) -> binário parcial: {parte_inteira_bin}") 
+        remainder = temp % 2
+        integer_bin = str(remainder) + integer_bin
+        steps.append(f"{temp} ÷ 2 = {temp // 2} (remainder = {remainder}) -> partial binary: {integer_bin}")
         temp //= 2
 
 
-    if inteiro == 0:
-        parte_inteira_bin = '0'
-        steps.append(f"Parte inteira 0 convertida: {parte_inteira_bin}")
+    if integer == 0:
+        integer_bin = '0'
+        steps.append(f"Integer part 0: {integer_bin}")
 
-    # Parte fracionária em binário usando o método do resto
-    parte_frac_bin = ''
-    temp_frac = frac
+    # Fractional part, by repeated multiplication
+    fraction_bin = ''
+    fraction = frac
     count = 0
-    steps.append("\nConvertendo parte fracionária:")
-    while temp_frac > 0 and count < 10:  # Limite para garantir que fique dentro de 10 dígitos
-        temp_frac *= 2
-        bit = int(temp_frac)
-        parte_frac_bin += str(bit)
-        steps.append(f"{temp_frac/2} * 2 = {temp_frac} bit = {bit} -> binário parcial: {parte_frac_bin}")
-        temp_frac -= bit
+    steps.append("\nConverting the fractional part:")
+    while fraction > 0 and count < 10:  # at most 10 digits
+        fraction *= 2
+        bit = int(fraction)
+        fraction_bin += str(bit)
+        steps.append(f"{fraction/2} * 2 = {fraction} bit = {bit} -> partial binary: {fraction_bin}")
+        fraction -= bit
         count += 1
 
-    # Monta binário bruto
-    if parte_frac_bin:
-        binario_bruto = parte_inteira_bin + '.' + parte_frac_bin
+    # Plain binary
+    if fraction_bin:
+        plain_binary = integer_bin + '.' + fraction_bin
     else:
-        binario_bruto = parte_inteira_bin
+        plain_binary = integer_bin
 
-    if negativo:
-        binario_bruto = '-' + binario_bruto
-    steps.append(f"\nBinário bruto: {binario_bruto}")
+    if negative:
+        plain_binary = '-' + plain_binary
+    steps.append(f"\nPlain binary: {plain_binary}")
 
-    # ---------- Sinal e Magnitude ----------
-    if negativo:
-        sinal_mag = '1' + parte_inteira_bin + '.' + parte_frac_bin
+    # ---------- Sign and magnitude ----------
+    if negative:
+        sign_magnitude = '1' + integer_bin + '.' + fraction_bin
     else:
-        sinal_mag = '0' + parte_inteira_bin + '.' + parte_frac_bin
+        sign_magnitude = '0' + integer_bin + '.' + fraction_bin
 
-    steps.append(f"Sinal e Magnitude (adiciona 1 na frente para representar o sinal): {sinal_mag}")
+    steps.append(f"Sign and magnitude (the first bit is the sign): {sign_magnitude}")
 
-    # ---------- Complemento de 1 ----------
-    if negativo:
-        bin_sem_ponto = parte_inteira_bin + parte_frac_bin
-        comp1 = ''.join('1' if b == '0' else '0' for b in bin_sem_ponto)
+    # ---------- One's complement ----------
+    if negative:
+        digits = integer_bin + fraction_bin
+        inverted = ''.join('1' if b == '0' else '0' for b in digits)
 
-        # Reinsere o ponto na posição correta
-        if parte_frac_bin:
-            pos_ponto = len(parte_inteira_bin)
-            complemento_1 = comp1[:pos_ponto] + '.' + comp1[pos_ponto:]
+        # Put the point back
+        if fraction_bin:
+            point = len(integer_bin)
+            ones_complement = inverted[:point] + '.' + inverted[point:]
         else:
-            complemento_1 = comp1
+            ones_complement = inverted
 
-        complemento_1 = '1' + complemento_1  # adiciona bit de sinal
+        ones_complement = '1' + ones_complement  # sign bit
     else:
-        complemento_1 = '0' + binario_bruto.replace('-', '')
+        ones_complement = '0' + plain_binary.replace('-', '')
 
-    steps.append(f"Complemento de 1 (inverte os digitos para números negativos): {complemento_1}")
+    steps.append(f"One's complement (inverts the digits of negative numbers): {ones_complement}")
 
-    # ---------- Complemento de 2 ----------
-    if negativo:
-        # Soma 1 ao complemento de 1 (sem o ponto)
-        comp1_sem_ponto = comp1
-        soma = int(comp1_sem_ponto, 2) + 1
-        comp2_bin = bin(soma)[2:].zfill(len(comp1_sem_ponto))
+    # ---------- Two's complement ----------
+    if negative:
+        # One's complement plus 1 (without the point)
+        ones_digits = inverted
+        total = int(ones_digits, 2) + 1
+        twos_digits = bin(total)[2:].zfill(len(ones_digits))
 
-        # Reinsere o ponto
-        if parte_frac_bin:
-            complemento_2 = comp2_bin[:pos_ponto] + '.' + comp2_bin[pos_ponto:]
+        # Put the point back
+        if fraction_bin:
+            twos_complement = twos_digits[:point] + '.' + twos_digits[point:]
         else:
-            complemento_2 = comp2_bin
+            twos_complement = twos_digits
 
-        complemento_2 = '1' + complemento_2
+        twos_complement = '1' + twos_complement
     else:
-        complemento_2 = complemento_1
+        twos_complement = ones_complement
 
-    steps.append(f"Complemento de 2 (inverte os digitos e soma 1 para números negativos): {complemento_2}")
+    steps.append(f"Two's complement (inverts the digits and adds 1 for negative numbers): {twos_complement}")
 
-     # ---------- Representação Completa IEEE 754 ----------
+     # ---------- IEEE 754 ----------
 
-    steps.append("\nRepresentação em ponto flutuante (IEEE 754):")
+    steps.append("\nFloating-point representation (IEEE 754):")
 
-    # Normalizar número
-    if parte_inteira_bin != '0':
-        # Se a parte inteira não for 0, normaliza movendo o ponto
-        deslocamento = len(parte_inteira_bin) - 1
-        mantissa = (parte_inteira_bin[1:] + parte_frac_bin)[:23]  # Pega até 23 bits após o ponto
+    # Python packs the value as a 32-bit float, already rounded to 23 mantissa bits
+    packed = struct.unpack(">I", struct.pack(">f", num))[0]
+    bits = f"{packed:032b}"
+    sign_bit, exponent_bits, mantissa = bits[0], bits[1:9], bits[9:]
+
+    steps.append(f"Sign bit: {sign_bit}")
+    if num == 0:
+        steps.append(f"Exponent: {exponent_bits} (zero is a special case, all bits are 0)")
     else:
-        # Se a parte inteira for 0, normaliza começando da parte fracionária
-        deslocamento = -1
-        for i, bit in enumerate(parte_frac_bin):
-            if bit == '1':
-                deslocamento -= i + 1
-                mantissa = (parte_frac_bin[i + 1:])[:23]
-                break
-        else:
-            mantissa = '0' * 23  # Número muito pequeno, mantissa é 0
-
-    # Calcula expoente com "bias" de 127 (IEEE 754 de 32 bits)
-    expoente = deslocamento + 127
-    expoente_bin = f"{expoente:08b}"
-
-    # Ajusta mantissa para ter 23 bits
-    mantissa = mantissa.ljust(23, '0')
-
-    # Monta IEEE 754
-    bit_sinal = '1' if negativo else '0'
-    ponto_fluante = f"{bit_sinal} {expoente_bin} {mantissa}"
-
-    steps.append(f"Bit de sinal: {bit_sinal}")
-    steps.append(f"Expoente (deslocamento + 127): {deslocamento} + 127 = {expoente} -> {expoente_bin}")
+        exponent = int(exponent_bits, 2)
+        steps.append(f"Exponent (shift + 127): {exponent - 127} + 127 = {exponent} -> {exponent_bits}")
     steps.append(f"Mantissa (23 bits): {mantissa}")
-    steps.append(f"Ponto flutuante (IEEE 754): {ponto_fluante}")
+    steps.append(f"Floating point (IEEE 754): {sign_bit} {exponent_bits} {mantissa}")
 
-    resultados = binario_bruto
+    result = plain_binary
 
 
-    return resultados, steps
+    return result, steps
 
-# Converte de Binário para Decimal (suporta ponto flutuante e negativo)
-def bin_dec(bin_str):
-    steps = [f"Convertendo binário {bin_str} para decimal:\n"]
+# Binary to decimal (accepts fractions and negative numbers)
+def binary_to_decimal(bin_str):
+    steps = [f"Converting binary {bin_str} to decimal:\n"]
 
-    # Verifica se o binário contém apenas 0s e 1s (permitindo '-' no começo)
+    # Only 0s and 1s, with an optional '-' and point
     if any(bit not in '01' for bit in bin_str.replace('.', '').replace('-', '')):
-        return "Erro: Número binário inválido!", ["Erro: O número binário só pode conter os dígitos 0 e 1."]
+        return "Error: invalid binary number!", ["Error: a binary number can only have the digits 0 and 1."]
 
-    # Detecta se é negativo
-    negativo = bin_str.startswith('-')
-    if negativo:
-        bin_str = bin_str[1:]  # Remove o sinal pra calcular
+    # Sign
+    negative = bin_str.startswith('-')
+    if negative:
+        bin_str = bin_str[1:]  # drop the sign for the conversion
 
     if '.' in bin_str:
-        inteiro, frac = bin_str.split('.')
+        integer, frac = bin_str.split('.')
     else:
-        inteiro, frac = bin_str, ''
+        integer, frac = bin_str, ''
 
     num = 0
-    # Converte a parte inteira
-    steps.append("Convertendo parte inteira para decimal:")
-    for i, bit in enumerate(reversed(inteiro)):
+    # Integer part
+    steps.append("Converting the integer part to decimal:")
+    for i, bit in enumerate(reversed(integer)):
         if bit == '1':
-            valor = 2 ** i
-            num += valor
-            steps.append(f"1 * 2^{i} = {valor}, soma parcial = {num}")
+            value = 2 ** i
+            num += value
+            steps.append(f"1 * 2^{i} = {value}, partial sum = {num}")
         else:
-            steps.append(f"0 * 2^{i} = 0, soma parcial = {num}")
+            steps.append(f"0 * 2^{i} = 0, partial sum = {num}")
 
-    # Converte a parte fracionária
-    steps.append("\nConvertendo parte fracionária para decimal:")
+    # Fractional part
+    steps.append("\nConverting the fractional part to decimal:")
     for i, bit in enumerate(frac):
         if bit == '1':
-            valor = 2 ** -(i + 1)
-            num += valor
-            steps.append(f"Parte fracionária: 1 * 2^-{i + 1} = {valor}, soma parcial = {num}")
+            value = 2 ** -(i + 1)
+            num += value
+            steps.append(f"Fractional part: 1 * 2^-{i + 1} = {value}, partial sum = {num}")
         else:
-            steps.append(f"Parte fracionária: 0 * 2^-{i + 1} = 0, soma parcial = {num}")
+            steps.append(f"Fractional part: 0 * 2^-{i + 1} = 0, partial sum = {num}")
 
-    if negativo:
+    if negative:
         num = -num
-        steps.append("\nComo o número original era negativo, aplicamos o sinal '-' ao resultado.")
+        steps.append("\nThe original number was negative, so the result gets a '-' sign.")
 
-    steps.append(f"\nResultado final em decimal: {num}\n")
+    steps.append(f"\nFinal result in decimal: {num}\n")
     return str(num), steps
 
-# Converte de Decimal para Octal (suporta ponto flutuante)
-def dec_octal(num):
+# Decimal to octal (accepts fractions)
+def decimal_to_octal(num):
     steps = []
     try:
         num = float(num)
     except ValueError:
-        return "Erro: Número inválido!", ["Erro: Por favor, insira um número válido."]
+        return "Error: invalid number!", ["Error: please enter a valid number."]
 
-    sinal = '-' if num < 0 else ''
-    inteiro = int(abs(num))
-    frac = abs(num) - inteiro
+    sign = '-' if num < 0 else ''
+    integer = int(abs(num))
+    frac = abs(num) - integer
 
-    steps.append(f"Número recebido: {num}")
-    steps.append(f"Sinal: {'Negativo' if sinal else 'Positivo'}")
-    steps.append(f"Parte inteira: {inteiro}, Parte fracionária: {frac:.10f}")
+    steps.append(f"Number read: {num}")
+    steps.append(f"Sign: {'negative' if sign else 'positive'}")
+    steps.append(f"Integer part: {integer}, fractional part: {frac:.10f}")
 
-    # Parte inteira
-    parte_inteira = ''
-    if inteiro == 0:
-        parte_inteira = '0'
-        steps.append("Parte inteira é 0, octal: 0")
+    # Integer part
+    integer_digits = ''
+    if integer == 0:
+        integer_digits = '0'
+        steps.append("The integer part is 0, octal: 0")
     else:
-        steps.append("\nConvertendo parte inteira para octal:")
-        temp = inteiro
+        steps.append("\nConverting the integer part to octal:")
+        temp = integer
         while temp > 0:
-            resto = temp % 8
-            parte_inteira = str(resto) + parte_inteira
-            steps.append(f"{temp} ÷ 8 = {temp // 8} (resto = {resto}) -> octal parcial: {parte_inteira}")
+            remainder = temp % 8
+            integer_digits = str(remainder) + integer_digits
+            steps.append(f"{temp} ÷ 8 = {temp // 8} (remainder = {remainder}) -> partial octal: {integer_digits}")
             temp //= 8
 
-    # Parte fracionária
-    parte_frac = ''
+    # Fractional part
+    fraction_digits = ''
     count = 0
-    temp_frac = frac
+    fraction = frac
     if frac != 0:
-        steps.append("\nConvertendo parte fracionária:")
-    while temp_frac > 0 and count < 10:
-        digito2 = temp_frac
-        temp_frac *= 8
-        digito = int(temp_frac)
-        parte_frac += str(digito)
-        steps.append(f"{digito2} * 8 = {temp_frac:.10f} -> parte inteira = {digito}, octal parcial: {parte_frac}")
-        temp_frac -= digito
+        steps.append("\nConverting the fractional part:")
+    while fraction > 0 and count < 10:
+        previous = fraction
+        fraction *= 8
+        digit = int(fraction)
+        fraction_digits += str(digit)
+        steps.append(f"{previous} * 8 = {fraction:.10f} -> integer part = {digit}, partial octal: {fraction_digits}")
+        fraction -= digit
         count += 1
 
-    octal = parte_inteira + ('.' + parte_frac if parte_frac else '')
-    full_octal = sinal + octal
-    steps.append(f"\nNúmero final em octal: {full_octal}")
+    octal = integer_digits + ('.' + fraction_digits if fraction_digits else '')
+    full_octal = sign + octal
+    steps.append(f"\nFinal octal number: {full_octal}")
     return full_octal, steps
 
-# Converte de Decimal para Hexadecimal (suporta ponto flutuante)
-def dec_hexa(num):
+# Decimal to hexadecimal (accepts fractions)
+def decimal_to_hexadecimal(num):
     steps = []
     try:
         num = float(num)
     except ValueError:
-        return "Erro: Número inválido!", ["Erro: Por favor, insira um número válido."]
+        return "Error: invalid number!", ["Error: please enter a valid number."]
 
-    sinal = '-' if num < 0 else ''
-    inteiro = int(abs(num))
-    frac = abs(num) - inteiro
+    sign = '-' if num < 0 else ''
+    integer = int(abs(num))
+    frac = abs(num) - integer
     hex_digits = "0123456789ABCDEF"
 
-    parte_inteira = ''
-    if inteiro == 0:
-        parte_inteira = '0'
-        steps.append("Parte inteira 0 convertida para hexadecimal: 0")
+    integer_digits = ''
+    if integer == 0:
+        integer_digits = '0'
+        steps.append("Integer part 0 in hexadecimal: 0")
     else:
-        temp = inteiro
-        steps.append("\nConvertendo parte inteira para hexadecimal:")
+        temp = integer
+        steps.append("\nConverting the integer part to hexadecimal:")
         while temp > 0:
-            resto = temp % 16
-            parte_inteira = hex_digits[resto] + parte_inteira
-            steps.append(f"{temp} ÷ 16 = {temp // 16} (resto = {resto}, dígito = {hex_digits[resto]}) -> hexadecimal parcial: {parte_inteira}")
+            remainder = temp % 16
+            integer_digits = hex_digits[remainder] + integer_digits
+            steps.append(f"{temp} ÷ 16 = {temp // 16} (remainder = {remainder}, digit = {hex_digits[remainder]}) -> partial hexadecimal: {integer_digits}")
             temp //= 16
 
-    parte_frac = ''
+    fraction_digits = ''
     count = 0
-    temp_frac = frac
+    fraction = frac
     if frac != 0:
-        steps.append("\nConvertendo parte fracionária:")
-    while temp_frac > 0 and count < 10:
-        temp_frac *= 16
-        digito = int(temp_frac)
-        parte_frac += hex_digits[digito]
-        steps.append(f"{temp_frac/16} * 16 = {temp_frac}, dígito = {hex_digits[digito]}, hexadecimal parcial: {parte_frac}")
-        temp_frac -= digito
+        steps.append("\nConverting the fractional part:")
+    while fraction > 0 and count < 10:
+        fraction *= 16
+        digit = int(fraction)
+        fraction_digits += hex_digits[digit]
+        steps.append(f"{fraction/16} * 16 = {fraction}, digit = {hex_digits[digit]}, partial hexadecimal: {fraction_digits}")
+        fraction -= digit
         count += 1
 
-    hexa = parte_inteira + ('.' + parte_frac if parte_frac else '')
-    full_hexa = sinal + hexa
-    steps.append(f"\nNúmero hexadecimal final: {full_hexa}")
-    return full_hexa, steps
+    hexadecimal = integer_digits + ('.' + fraction_digits if fraction_digits else '')
+    full_hexadecimal = sign + hexadecimal
+    steps.append(f"\nFinal hexadecimal number: {full_hexadecimal}")
+    return full_hexadecimal, steps
 
-#converte octal para decimal
-def octal_dec(octal_str):
-    steps = [f"Convertendo octal {octal_str} para decimal:\n"]
-    
-    # Detecta e trata o sinal
-    sinal = -1 if octal_str.startswith('-') else 1
+# Octal to decimal
+def octal_to_decimal(octal_str):
+    steps = [f"Converting octal {octal_str} to decimal:\n"]
+
+    # Sign
+    sign = -1 if octal_str.startswith('-') else 1
     octal_str = octal_str.lstrip('-')
 
-    # Separa parte inteira e fracionária
+    # Integer and fractional parts
     if '.' in octal_str:
-        inteiro, frac = octal_str.split('.')
+        integer, frac = octal_str.split('.')
     else:
-        inteiro, frac = octal_str, ''
+        integer, frac = octal_str, ''
 
     num = 0
 
-    # Converte parte inteira
-    steps.append(f"Parte inteira:")
-    for i, dig in enumerate(reversed(inteiro)):
-        valor = int(dig) * (8 ** i)
-        num += valor
-        steps.append(f"{dig} * 8^{i} = {valor}, soma parcial = {num}")
+    # Integer part
+    steps.append("Integer part:")
+    for i, digit in enumerate(reversed(integer)):
+        value = int(digit) * (8 ** i)
+        num += value
+        steps.append(f"{digit} * 8^{i} = {value}, partial sum = {num}")
 
-    # Converte parte fracionária
-    steps.append(f"\nParte fracionária:")
-    for i, dig in enumerate(frac):
-        valor = int(dig) * (8 ** -(i + 1))
-        num += valor
-        steps.append(f"{dig} * 8^-{i + 1} = {valor}, soma parcial = {num}")
+    # Fractional part
+    steps.append("\nFractional part:")
+    for i, digit in enumerate(frac):
+        value = int(digit) * (8 ** -(i + 1))
+        num += value
+        steps.append(f"{digit} * 8^-{i + 1} = {value}, partial sum = {num}")
 
-    resultado = sinal * num
-    steps.append(f"\nResultado final em decimal: {resultado}")
-    return str(resultado), steps
+    result = sign * num
+    steps.append(f"\nFinal result in decimal: {result}")
+    return str(result), steps
 
-#converte hexa para decimal
-def hexa_dec(hexa_str):
-    steps = [f"Convertendo hexadecimal {hexa_str} para decimal:\n"]
+# Hexadecimal to decimal
+def hexadecimal_to_decimal(hexadecimal_str):
+    steps = [f"Converting hexadecimal {hexadecimal_str} to decimal:\n"]
     hex_digits = "0123456789ABCDEF"
 
-    # Detecta e trata o sinal
-    sinal = -1 if hexa_str.startswith('-') else 1
-    hexa_str = hexa_str.lstrip('-').upper()
+    # Sign
+    sign = -1 if hexadecimal_str.startswith('-') else 1
+    hexadecimal_str = hexadecimal_str.lstrip('-').upper()
 
-    # Separa parte inteira e fracionária
-    if '.' in hexa_str:
-        inteiro, frac = hexa_str.split('.')
+    # Integer and fractional parts
+    if '.' in hexadecimal_str:
+        integer, frac = hexadecimal_str.split('.')
     else:
-        inteiro, frac = hexa_str, ''
+        integer, frac = hexadecimal_str, ''
 
     num = 0
 
-    # Converte parte inteira
-    steps.append(f"Parte inteira: ")
-    for i, dig in enumerate(reversed(inteiro)):
-        valor = hex_digits.index(dig) * (16 ** i)
-        num += valor
-        steps.append(f"{dig} * 16^{i} = {valor}, soma parcial = {num}")
+    # Integer part
+    steps.append("Integer part:")
+    for i, digit in enumerate(reversed(integer)):
+        value = hex_digits.index(digit) * (16 ** i)
+        num += value
+        steps.append(f"{digit} * 16^{i} = {value}, partial sum = {num}")
 
-    # Converte parte fracionária
-    steps.append(f"\nParte fracionária:")
-    for i, dig in enumerate(frac):
-        valor = hex_digits.index(dig) * (16 ** -(i + 1))
-        num += valor
-        steps.append(f"{dig} * 16^-{i + 1} = {valor}, soma parcial = {num}")
+    # Fractional part
+    steps.append("\nFractional part:")
+    for i, digit in enumerate(frac):
+        value = hex_digits.index(digit) * (16 ** -(i + 1))
+        num += value
+        steps.append(f"{digit} * 16^-{i + 1} = {value}, partial sum = {num}")
 
-    resultado = sinal * num
-    steps.append(f"\nResultado final em decimal: {resultado}")
-    return str(resultado), steps
+    result = sign * num
+    steps.append(f"\nFinal result in decimal: {result}")
+    return str(result), steps
 
-# Funções combinadas para ponto flutuante
-def bin_octal(bin_str):
-    decimal, steps_decimal = bin_dec(bin_str)
-    octal, steps_octal = dec_octal(decimal)
+# Conversions that go through decimal
+def binary_to_octal(bin_str):
+    decimal, steps_decimal = binary_to_decimal(bin_str)
+    octal, steps_octal = decimal_to_octal(decimal)
     return octal, steps_decimal + steps_octal[2:]
 
-def bin_hexa(bin_str):
-    decimal, steps_decimal = bin_dec(bin_str)
-    hexa, steps_hexa = dec_hexa(decimal)
-    # Junta todos os passos sem cortar o primeiro passo do hexa
-    return hexa, steps_decimal + steps_hexa
+def binary_to_hexadecimal(bin_str):
+    decimal, steps_decimal = binary_to_decimal(bin_str)
+    hexadecimal, steps_hexa = decimal_to_hexadecimal(decimal)
+    # Keeps every step
+    return hexadecimal, steps_decimal + steps_hexa
 
-def octal_bin(oct_str):
-    decimal, steps_decimal = octal_dec(oct_str)
-    binario, steps_bin = dec_bin(decimal)
-    return binario, steps_decimal + steps_bin[1:]
+def octal_to_binary(oct_str):
+    decimal, steps_decimal = octal_to_decimal(oct_str)
+    binary, steps_bin = decimal_to_binary(decimal)
+    return binary, steps_decimal + steps_bin[1:]
 
-def octal_hexa(oct_str):
-    decimal, steps_decimal = octal_dec(oct_str)
-    hexa, steps_hexa = dec_hexa(decimal)
-    return hexa, steps_decimal + steps_hexa[1:]
+def octal_to_hexadecimal(oct_str):
+    decimal, steps_decimal = octal_to_decimal(oct_str)
+    hexadecimal, steps_hexa = decimal_to_hexadecimal(decimal)
+    return hexadecimal, steps_decimal + steps_hexa[1:]
 
-def hexa_bin(hexa_str):
-    decimal, steps_decimal = hexa_dec(hexa_str)
-    binario, steps_bin = dec_bin(decimal)
-    return binario, steps_decimal + steps_bin[1:]
+def hexadecimal_to_binary(hexadecimal_str):
+    decimal, steps_decimal = hexadecimal_to_decimal(hexadecimal_str)
+    binary, steps_bin = decimal_to_binary(decimal)
+    return binary, steps_decimal + steps_bin[1:]
 
-def hexa_octal(hexa_str):
-    decimal, steps_decimal = hexa_dec(hexa_str)
-    octal, steps_octal = dec_octal(decimal)
+def hexadecimal_to_octal(hexadecimal_str):
+    decimal, steps_decimal = hexadecimal_to_decimal(hexadecimal_str)
+    octal, steps_octal = decimal_to_octal(decimal)
     return octal, steps_decimal + steps_octal[1:]
 
-# Funções da interface gráfica
-def abrir_conversao():
+# Screens
+def open_conversion():
     menu_frame.pack_forget()
-    calculadora_frame.pack_forget()
-    conversao_frame.pack(pady=20)
+    calculator_frame.pack_forget()
+    conversion_frame.pack(pady=20)
 
-def abrir_calculadora():
+def open_calculator():
     menu_frame.pack_forget()
-    conversao_frame.pack_forget()
-    calculadora_frame.pack(pady=20)
+    conversion_frame.pack_forget()
+    calculator_frame.pack(pady=20)
 
-def voltar_menu():
-    conversao_frame.pack_forget()
-    calculadora_frame.pack_forget()
+def back_to_menu():
+    conversion_frame.pack_forget()
+    calculator_frame.pack_forget()
     menu_frame.pack(pady=50)
 
-def executar():
-    entrada = entry.get()
-    origem = from_option.get()
-    destino = to_option.get()
+def convert():
+    number = entry.get()
+    source = from_option.get()
+    target = to_option.get()
 
-    entrada = entrada.replace(',', '.')
+    number = number.replace(',', '.')
 
-    # Verificar se a entrada binária é válida antes de qualquer outra verificação
-    if origem == "Binário" and any(bit not in '01' for bit in entrada.replace('.', '').replace('-', '')):
-        resultado = "Erro: Número binário inválido!"
-        steps = ["Erro: O número binário só pode conter os dígitos 0 e 1, além de um possível sinal de negativo '-'."]
-    elif origem == destino:
-        resultado = entrada
-        steps = ["Origem e destino são iguais! Resultado: " + resultado]
-    elif origem == "Decimal" and destino == "Binário":
-        resultado, steps = dec_bin(entrada)
-    elif origem == "Binário" and destino == "Decimal":
-        resultado, steps = bin_dec(entrada)
-    elif origem == "Decimal" and destino == "Octal":
-        resultado, steps = dec_octal(entrada)
-    elif origem == "Decimal" and destino == "Hexadecimal":
-        resultado, steps = dec_hexa(entrada)
-    elif origem == "Octal" and destino == "Decimal":
-        resultado, steps = octal_dec(entrada)
-    elif origem == "Hexadecimal" and destino == "Decimal":
-        resultado, steps = hexa_dec(entrada)
-    elif origem == "Binário" and destino == "Octal":
-        resultado, steps = bin_octal(entrada)
-    elif origem == "Binário" and destino == "Hexadecimal":
-        resultado, steps = bin_hexa(entrada)
-    elif origem == "Octal" and destino == "Binário":
-        resultado, steps = octal_bin(entrada)
-    elif origem == "Octal" and destino == "Hexadecimal":
-        resultado, steps = octal_hexa(entrada)
-    elif origem == "Hexadecimal" and destino == "Binário":
-        resultado, steps = hexa_bin(entrada)
-    elif origem == "Hexadecimal" and destino == "Octal":
-        resultado, steps = hexa_octal(entrada)
+    # Check a binary input before anything else
+    if source == "Binary" and any(bit not in '01' for bit in number.replace('.', '').replace('-', '')):
+        result = "Error: invalid binary number!"
+        steps = ["Error: a binary number can only have the digits 0 and 1, and an optional '-' sign."]
+    elif source == target:
+        result = number
+        steps = ["Both bases are the same! Result: " + result]
+    elif source == "Decimal" and target == "Binary":
+        result, steps = decimal_to_binary(number)
+    elif source == "Binary" and target == "Decimal":
+        result, steps = binary_to_decimal(number)
+    elif source == "Decimal" and target == "Octal":
+        result, steps = decimal_to_octal(number)
+    elif source == "Decimal" and target == "Hexadecimal":
+        result, steps = decimal_to_hexadecimal(number)
+    elif source == "Octal" and target == "Decimal":
+        result, steps = octal_to_decimal(number)
+    elif source == "Hexadecimal" and target == "Decimal":
+        result, steps = hexadecimal_to_decimal(number)
+    elif source == "Binary" and target == "Octal":
+        result, steps = binary_to_octal(number)
+    elif source == "Binary" and target == "Hexadecimal":
+        result, steps = binary_to_hexadecimal(number)
+    elif source == "Octal" and target == "Binary":
+        result, steps = octal_to_binary(number)
+    elif source == "Octal" and target == "Hexadecimal":
+        result, steps = octal_to_hexadecimal(number)
+    elif source == "Hexadecimal" and target == "Binary":
+        result, steps = hexadecimal_to_binary(number)
+    elif source == "Hexadecimal" and target == "Octal":
+        result, steps = hexadecimal_to_octal(number)
     else:
-        resultado = "Conversão não implementada! 🚧"
-        steps = [resultado]
+        result = "Conversion not implemented!"
+        steps = [result]
 
-    result_label_conv.config(text=f"Resultado: {resultado}")
+    result_label_conv.config(text=f"Result: {result}")
     steps_text_conv.delete(1.0, tk.END)
     steps_text_conv.insert(tk.END, "\n".join(steps))
 
-def converter_resultado(resultado, base_destino):
+def convert_result(result, target_base):
     steps = []
-    
-    # Verifica se o número é float ou string
+
+    # The value can be a float or a string
     try:
-        # Tenta converter para float, se não for possível, mantemos como string
-        num = float(resultado)
+        # Keep it as a string if it is not a float
+        num = float(result)
     except ValueError:
-        num = resultado
-    
-    # Faz a conversão para a base de destino
-    if base_destino == "Decimal":
-        return str(num), steps
-    elif base_destino == "Binário":
-        return dec_bin(num)
-    elif base_destino == "Octal":
-        return dec_octal(num)
-    elif base_destino == "Hexadecimal":
-        return dec_hexa(num)
-    else:
-        return "Base de saída inválida!", []
+        num = result
 
-def base_para_decimal(num, base):
+    # Convert to the target base
+    if target_base == "Decimal":
+        return str(num), steps
+    elif target_base == "Binary":
+        return decimal_to_binary(num)
+    elif target_base == "Octal":
+        return decimal_to_octal(num)
+    elif target_base == "Hexadecimal":
+        return decimal_to_hexadecimal(num)
+    else:
+        return "Invalid output base!", []
+
+def to_decimal(num, base):
     steps = []
 
-    # Se o número for uma fração (ex: 1011/01)
+    # A fraction, e.g. 1011/01
     if "/" in num:
-        numerador, denominador = num.split('/')
-        steps.append(f"Número recebido como fração: {num}")
-        steps.append(f"Separando numerador: {numerador} e denominador: {denominador}")
+        numerator, denominator = num.split('/')
+        steps.append(f"Number read as a fraction: {num}")
+        steps.append(f"Numerator: {numerator}, denominator: {denominator}")
 
-        # Converte o numerador e denominador para decimal de acordo com a base
+        # Convert both to decimal
         try:
-            # Verifica a base e converte numerador e denominador
-            if base == "Binário":
-                numerador_decimal, steps_numerador = bin_dec(numerador)
-                denominador_decimal, steps_denominador = bin_dec(denominador)
+            if base == "Binary":
+                numerator_decimal, numerator_steps = binary_to_decimal(numerator)
+                denominator_decimal, denominator_steps = binary_to_decimal(denominator)
             elif base == "Octal":
-                numerador_decimal, steps_numerador = octal_dec(numerador)
-                denominador_decimal, steps_denominador = octal_dec(denominador)
+                numerator_decimal, numerator_steps = octal_to_decimal(numerator)
+                denominator_decimal, denominator_steps = octal_to_decimal(denominator)
             elif base == "Hexadecimal":
-                numerador_decimal, steps_numerador = hexa_dec(numerador)
-                denominador_decimal, steps_denominador = hexa_dec(denominador)
+                numerator_decimal, numerator_steps = hexadecimal_to_decimal(numerator)
+                denominator_decimal, denominator_steps = hexadecimal_to_decimal(denominator)
             else:
-                raise ValueError("Base inválida para conversão!")
+                raise ValueError("Invalid base!")
 
-            steps += steps_numerador + steps_denominador
+            steps += numerator_steps + denominator_steps
         except ValueError as e:
-            return f"Erro: {e}", ["Erro: Não foi possível converter a fração."]
+            return f"Error: {e}", ["Error: the fraction could not be converted."]
 
-        # Verifica se o denominador é 0
-        if float(denominador_decimal) == 0:
-            return "Erro: Divisão por zero!", ["Erro: O denominador da fração não pode ser zero."]
+        # Division by zero
+        if float(denominator_decimal) == 0:
+            return "Error: division by zero!", ["Error: the denominator cannot be zero."]
 
-        # Realiza a divisão
-        resultado = float(numerador_decimal) / float(denominador_decimal)
-        steps.append(f"Realizando divisão: {numerador_decimal} ÷ {denominador_decimal} = {resultado}")
-        return str(resultado), steps
+        # Divide
+        result = float(numerator_decimal) / float(denominator_decimal)
+        steps.append(f"Dividing: {numerator_decimal} ÷ {denominator_decimal} = {result}")
+        return str(result), steps
 
-    # Caso contrário, converte diretamente (caso seja inteiro ou decimal sem fração)
+    # Not a fraction
     else:
-        # Verifica se a string é válida conforme a base
-        if base == "Binário":
-            # Verifica se o número binário é válido
+        # Check the digits
+        if base == "Binary":
             if any(bit not in '01' for bit in num.replace('.', '').replace('-', '')):
-                return "Erro: Número binário inválido!", ["Erro: O número binário só pode conter os dígitos 0 e 1."]
+                return "Error: invalid binary number!", ["Error: a binary number can only have the digits 0 and 1."]
         elif base == "Octal":
-            # Verifica se o número octal é válido
             if any(bit not in '01234567' for bit in num.replace('.', '').replace('-', '')):
-                return "Erro: Número octal inválido!", ["Erro: O número octal só pode conter os dígitos de 0 a 7."]
+                return "Error: invalid octal number!", ["Error: an octal number can only have the digits 0 to 7."]
         elif base == "Hexadecimal":
-            # Verifica se o número hexadecimal é válido
             if any(bit not in '0123456789ABCDEFabcdef' for bit in num.replace('.', '').replace('-', '')):
-                return "Erro: Número hexadecimal inválido!", ["Erro: O número hexadecimal só pode conter os dígitos de 0-9 e A-F."]
+                return "Error: invalid hexadecimal number!", ["Error: a hexadecimal number can only have the digits 0-9 and A-F."]
         else:
-            raise ValueError("Base inválida!")
+            raise ValueError("Invalid base!")
 
-    # Converte o número diretamente de acordo com a base
-    if base == "Binário":
-        resultado, steps = bin_dec(str(num))  # Passa como string para a função bin_dec
-        return resultado, steps
+    # Convert to decimal
+    if base == "Binary":
+        result, steps = binary_to_decimal(str(num))
+        return result, steps
     elif base == "Octal":
-        resultado, steps = octal_dec(str(num))  # Passa como string para a função octal_dec
-        return resultado, steps
+        result, steps = octal_to_decimal(str(num))
+        return result, steps
     elif base == "Hexadecimal":
-        resultado, steps = hexa_dec(str(num))  # Passa como string para a função hexa_dec
-        return resultado, steps 
+        result, steps = hexadecimal_to_decimal(str(num))
+        return result, steps
     else:
-        raise ValueError("Base inválida!")
+        raise ValueError("Invalid base!")
 
-def calcular():
+def calculate():
     num1 = num1_entry.get()
     num2 = num2_entry.get()
-    operacao = operacao_var.get()
+    operation = operation_var.get()
     base1 = base1_var.get()
     base2 = base2_var.get()
-    base_resultado = base_resultado_var.get()
+    result_base = result_base_var.get()
 
     num1 = num1.replace(',', '.')
     num2 = num2.replace(',', '.')
 
     try:
-        # Converte os números para decimal
+        # Both numbers to decimal
         if base1 == "Decimal":
-            num1_decimal = tratar_entrada_decimal(num1)
-            steps1 = [f"Entrada em base 10: {num1} -> {num1_decimal}"]
+            num1_decimal = parse_decimal(num1)
+            steps1 = [f"Input in base 10: {num1} -> {num1_decimal}"]
         else:
-            num1_decimal, steps1 = base_para_decimal(num1, base1)
+            num1_decimal, steps1 = to_decimal(num1, base1)
 
         if base2 == "Decimal":
-            num2_decimal = tratar_entrada_decimal(num2)
-            steps2 = [f"Entrada em base 10: {num2} -> {num2_decimal}"]
+            num2_decimal = parse_decimal(num2)
+            steps2 = [f"Input in base 10: {num2} -> {num2_decimal}"]
         else:
-            num2_decimal, steps2 = base_para_decimal(num2, base2)
+            num2_decimal, steps2 = to_decimal(num2, base2)
 
-        # Certificando-se de que os números são de tipo float ou int para operação matemática
-        num1_decimal = float(num1_decimal)  # Garante que é um número decimal
+        num1_decimal = float(num1_decimal)
         num2_decimal = float(num2_decimal)
 
-        # Realiza a operação matemática conforme o tipo de operação
-        if operacao == "+":
-            resultado_decimal = num1_decimal + num2_decimal
-            steps_operacao = [f"Somando: {num1_decimal} + {num2_decimal} = {resultado_decimal}"]
-        elif operacao == "-":
-            resultado_decimal = num1_decimal - num2_decimal
-            steps_operacao = [f"Subtraindo: {num1_decimal} - {num2_decimal} = {resultado_decimal}"]
-        elif operacao == "*":
-            resultado_decimal = num1_decimal * num2_decimal
-            steps_operacao = [f"Multiplicando: {num1_decimal} * {num2_decimal} = {resultado_decimal}"]
-        elif operacao == "/":
+        # Calculate
+        if operation == "+":
+            result_decimal = num1_decimal + num2_decimal
+            operation_steps = [f"Adding: {num1_decimal} + {num2_decimal} = {result_decimal}"]
+        elif operation == "-":
+            result_decimal = num1_decimal - num2_decimal
+            operation_steps = [f"Subtracting: {num1_decimal} - {num2_decimal} = {result_decimal}"]
+        elif operation == "*":
+            result_decimal = num1_decimal * num2_decimal
+            operation_steps = [f"Multiplying: {num1_decimal} * {num2_decimal} = {result_decimal}"]
+        elif operation == "/":
             if num2_decimal == 0:
-                raise ValueError("Não é possível dividir por zero!")
-            resultado_decimal = num1_decimal / num2_decimal
-            steps_operacao = [f"Dividindo: {num1_decimal} / {num2_decimal} = {resultado_decimal}"]
+                raise ValueError("Cannot divide by zero!")
+            result_decimal = num1_decimal / num2_decimal
+            operation_steps = [f"Dividing: {num1_decimal} / {num2_decimal} = {result_decimal}"]
         else:
-            raise ValueError("Operação inválida!")
+            raise ValueError("Invalid operation!")
 
-        # Converte o resultado para a base desejada
-        resultado, steps_conversao = converter_resultado(str(resultado_decimal), base_resultado)  # Converte para string aqui
-        steps = steps1 + steps2 + steps_operacao + steps_conversao
+        # Result in the chosen base
+        result, conversion_steps = convert_result(str(result_decimal), result_base)
+        steps = steps1 + steps2 + operation_steps + conversion_steps
 
-        # Exibe o resultado e os passos no GUI
-        result_label_calc.config(text=f"Resultado: {resultado}")
+        # Show the result and the steps
+        result_label_calc.config(text=f"Result: {result}")
         steps_text_calc.delete(1.0, tk.END)
         steps_text_calc.insert(tk.END, "\n".join(steps))
 
     except ValueError as e:
-        # Em caso de erro, exibe a mensagem de erro
-        result_label_calc.config(text=f"Erro: {e}")
+        result_label_calc.config(text=f"Error: {e}")
         steps_text_calc.delete(1.0, tk.END)
-        steps_text_calc.insert(tk.END, f"Erro: {e}")
+        steps_text_calc.insert(tk.END, f"Error: {e}")
 
-# Interface gráfica
+# User interface
 if __name__ == "__main__":
     root = tk.Tk()
-    root.title("Conversor e Calculadora")
+    root.title("Number Base Converter and Calculator")
     root.geometry("700x700")
 
-    # Menu principal
+    # Main menu
     menu_frame = tk.Frame(root)
     menu_frame.pack(pady=50)
 
-    menu_label = tk.Label(menu_frame, text="Escolha uma opção:", font=("Arial", 16))
+    menu_label = tk.Label(menu_frame, text="Choose an option:", font=("Arial", 16))
     menu_label.pack(pady=20)
 
-    conversao_button = tk.Button(menu_frame, text="1. Conversão de Bases", font=("Arial", 14), command=abrir_conversao)
-    conversao_button.pack(pady=10)
+    conversion_button = tk.Button(menu_frame, text="1. Base conversion", font=("Arial", 14), command=open_conversion)
+    conversion_button.pack(pady=10)
 
-    calculadora_button = tk.Button(menu_frame, text="2. Calculadora", font=("Arial", 14), command=abrir_calculadora)
-    calculadora_button.pack(pady=10)
+    calculator_button = tk.Button(menu_frame, text="2. Calculator", font=("Arial", 14), command=open_calculator)
+    calculator_button.pack(pady=10)
 
-    sair_button = tk.Button(menu_frame, text="3. Sair", font=("Arial", 14), command=root.destroy)
-    sair_button.pack(pady=10)
+    quit_button = tk.Button(menu_frame, text="3. Quit", font=("Arial", 14), command=root.destroy)
+    quit_button.pack(pady=10)
 
-    # Tela de conversão
-    conversao_frame = tk.Frame(root)
-    label = tk.Label(conversao_frame, text="Digite o número:", font=("Arial", 14))
+    # Conversion screen
+    conversion_frame = tk.Frame(root)
+    label = tk.Label(conversion_frame, text="Number:", font=("Arial", 14))
     label.pack(pady=10)
-    entry = tk.Entry(conversao_frame, font=("Arial", 14))
+    entry = tk.Entry(conversion_frame, font=("Arial", 14))
     entry.pack(pady=5)
 
-    from_option = tk.StringVar(conversao_frame)
+    from_option = tk.StringVar(conversion_frame)
     from_option.set("Decimal")
-    to_option = tk.StringVar(conversao_frame)
-    to_option.set("Binário")
+    to_option = tk.StringVar(conversion_frame)
+    to_option.set("Binary")
 
-    frame_options = tk.Frame(conversao_frame)
+    frame_options = tk.Frame(conversion_frame)
     frame_options.pack(pady=10)
-    tk.Label(frame_options, text="De:", font=("Arial", 12)).grid(row=0, column=0, padx=10)
-    tk.OptionMenu(frame_options, from_option, "Decimal", "Binário", "Octal", "Hexadecimal").grid(row=0, column=1)
-    tk.Label(frame_options, text="Para:", font=("Arial", 12)).grid(row=0, column=2, padx=10)
-    tk.OptionMenu(frame_options, to_option, "Decimal", "Binário", "Octal", "Hexadecimal").grid(row=0, column=3)
+    tk.Label(frame_options, text="From:", font=("Arial", 12)).grid(row=0, column=0, padx=10)
+    tk.OptionMenu(frame_options, from_option, "Decimal", "Binary", "Octal", "Hexadecimal").grid(row=0, column=1)
+    tk.Label(frame_options, text="To:", font=("Arial", 12)).grid(row=0, column=2, padx=10)
+    tk.OptionMenu(frame_options, to_option, "Decimal", "Binary", "Octal", "Hexadecimal").grid(row=0, column=3)
 
-    button = tk.Button(conversao_frame, text="Converter", command=executar, font=("Arial", 14), bg="lightblue")
+    button = tk.Button(conversion_frame, text="Convert", command=convert, font=("Arial", 14), bg="lightblue")
     button.pack(pady=20)
 
-    result_label_conv = tk.Label(conversao_frame, text="Resultado:", font=("Arial", 14), fg="green")
+    result_label_conv = tk.Label(conversion_frame, text="Result:", font=("Arial", 14), fg="green")
     result_label_conv.pack(pady=10)
 
-    steps_text_conv = tk.Text(conversao_frame, width=80, height=20, font=("Arial", 10))
+    steps_text_conv = tk.Text(conversion_frame, width=80, height=20, font=("Arial", 10))
     steps_text_conv.pack(pady=10)
 
-    voltar_button1 = tk.Button(conversao_frame, text="Voltar ao Menu", command=voltar_menu, font=("Arial", 12), bg="lightgrey")
-    voltar_button1.pack(pady=10)
+    back_button1 = tk.Button(conversion_frame, text="Back to menu", command=back_to_menu, font=("Arial", 12), bg="lightgrey")
+    back_button1.pack(pady=10)
 
-    # Tela da calculadora
-    calculadora_frame = tk.Frame(root)
+    # Calculator screen
+    calculator_frame = tk.Frame(root)
 
-    num1_label = tk.Label(calculadora_frame, text="Número 1:", font=("Arial", 12))
+    num1_label = tk.Label(calculator_frame, text="Number 1:", font=("Arial", 12))
     num1_label.pack()
 
-    num1_entry = tk.Entry(calculadora_frame)
+    num1_entry = tk.Entry(calculator_frame)
     num1_entry.pack(pady=5)
 
     base1_var = tk.StringVar()
     base1_var.set("Decimal")
 
-    base1_menu = tk.OptionMenu(calculadora_frame, base1_var, "Decimal", "Binário", "Octal", "Hexadecimal")
+    base1_menu = tk.OptionMenu(calculator_frame, base1_var, "Decimal", "Binary", "Octal", "Hexadecimal")
     base1_menu.pack(pady=5)
 
-    opr_label = tk.Label(calculadora_frame, text="Operação:", font=("Arial", 12))
-    opr_label.pack()
+    operation_label = tk.Label(calculator_frame, text="Operation:", font=("Arial", 12))
+    operation_label.pack()
 
-    operacao_var = tk.StringVar()
-    operacao_var.set("+")
+    operation_var = tk.StringVar()
+    operation_var.set("+")
 
-    operacao_menu = tk.OptionMenu(calculadora_frame, operacao_var, "+", "-", "*", "/")
-    operacao_menu.pack(pady=5)
+    operation_menu = tk.OptionMenu(calculator_frame, operation_var, "+", "-", "*", "/")
+    operation_menu.pack(pady=5)
 
-    num2_label = tk.Label(calculadora_frame, text="Número 2:", font=("Arial", 12))
+    num2_label = tk.Label(calculator_frame, text="Number 2:", font=("Arial", 12))
     num2_label.pack()
 
-    num2_entry = tk.Entry(calculadora_frame)
+    num2_entry = tk.Entry(calculator_frame)
     num2_entry.pack(pady=5)
 
     base2_var = tk.StringVar()
     base2_var.set("Decimal")
 
-    base2_menu = tk.OptionMenu(calculadora_frame, base2_var, "Decimal", "Binário", "Octal", "Hexadecimal")
+    base2_menu = tk.OptionMenu(calculator_frame, base2_var, "Decimal", "Binary", "Octal", "Hexadecimal")
     base2_menu.pack(pady=5)
 
-    base_resultado_var = tk.StringVar()
-    base_resultado_var.set("Decimal")
+    result_base_var = tk.StringVar()
+    result_base_var.set("Decimal")
 
-    base_resultado_label = tk.Label(calculadora_frame, text="Base do Resultado:", font=("Arial", 10))
-    base_resultado_label.pack(pady=5)
+    result_base_label = tk.Label(calculator_frame, text="Base of the result:", font=("Arial", 10))
+    result_base_label.pack(pady=5)
 
-    base_resultado_menu = tk.OptionMenu(calculadora_frame, base_resultado_var, "Decimal", "Binário", "Octal", "Hexadecimal")
-    base_resultado_menu.pack(pady=5)
+    result_base_menu = tk.OptionMenu(calculator_frame, result_base_var, "Decimal", "Binary", "Octal", "Hexadecimal")
+    result_base_menu.pack(pady=5)
 
-    calcular_button = tk.Button(calculadora_frame, text="Calcular", command=calcular, font=("Arial", 14), bg="lightblue")
-    calcular_button.pack(pady=10)
+    calculate_button = tk.Button(calculator_frame, text="Calculate", command=calculate, font=("Arial", 14), bg="lightblue")
+    calculate_button.pack(pady=10)
 
-    result_label_calc = tk.Label(calculadora_frame, text="Resultado: ", font=("Arial", 12), fg="green")
+    result_label_calc = tk.Label(calculator_frame, text="Result: ", font=("Arial", 12), fg="green")
     result_label_calc.pack(pady=5)
 
-    steps_text_calc = tk.Text(calculadora_frame, height=10, width=60)
+    steps_text_calc = tk.Text(calculator_frame, height=10, width=60)
     steps_text_calc.pack()
 
-    voltar_button2 = tk.Button(calculadora_frame, text="Voltar ao Menu", command=voltar_menu, font=("Arial", 12), bg="lightgrey")
-    voltar_button2.pack(pady=10)
+    back_button2 = tk.Button(calculator_frame, text="Back to menu", command=back_to_menu, font=("Arial", 12), bg="lightgrey")
+    back_button2.pack(pady=10)
 
     root.mainloop()
